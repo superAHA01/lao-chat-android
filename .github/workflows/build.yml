@@ -15,14 +15,19 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
-      - name: 安装 SDK 平台
+      # GitHub 的 ubuntu runner 自带 Android SDK，不用再装 setup-android
+      - name: 确认 SDK 与平台
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+          if [ ! -d "$ANDROID_HOME/platforms/android-34" ]; then
+            echo "补齐 android-34"
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+              "platforms;android-34" "build-tools;34.0.0" > /dev/null || true
+          fi
+          ls "$ANDROID_HOME/platforms"
 
-      - uses: gradle/actions/setup-gradle@v3
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
