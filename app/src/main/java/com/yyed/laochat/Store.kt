@@ -2,14 +2,19 @@ package com.yyed.laochat
 
 import android.content.Context
 import org.json.JSONArray
+import org.json.JSONObject
 
-/** 本地存储：API key、开关、最近的消息记录。 */
+/** 本地存储：API key、开关、消息记录、翻译缓存。 */
 object Store {
     private const val NAME = "laochat"
     private const val MAX_HISTORY = 200
+    private const val MAX_CACHE = 800
+    private const val KEEP_CACHE = 400
+    private const val KEY_MAX_LEN = 300
 
     private fun p(c: Context) = c.getSharedPreferences(NAME, Context.MODE_PRIVATE)
 
+    // ---------- key ----------
     fun key(c: Context): String {
         return p(c).getString("key", "") ?: ""
     }
@@ -18,6 +23,15 @@ object Store {
         p(c).edit().putString("key", v.trim()).apply()
     }
 
+    fun groqKey(c: Context): String {
+        return p(c).getString("groq", "") ?: ""
+    }
+
+    fun setGroqKey(c: Context, v: String) {
+        p(c).edit().putString("groq", v.trim()).apply()
+    }
+
+    // ---------- 开关 ----------
     fun auto(c: Context): Boolean {
         return p(c).getBoolean("auto", true)
     }
@@ -34,6 +48,7 @@ object Store {
         p(c).edit().putString("last", v).apply()
     }
 
+    // ---------- 消息记录 ----------
     fun add(c: Context, line: String) {
         val arr = JSONArray(p(c).getString("hist", "[]"))
         arr.put(line)
@@ -60,6 +75,51 @@ object Store {
 
     fun clear(c: Context) {
         p(c).edit().putString("hist", "[]").apply()
+    }
+
+    // ---------- 翻译缓存 ----------
+    // 同一个词/同一句话只翻一次；离线时也能命中。
+    private fun cacheKey(src: String): String {
+        return if (src.length > KEY_MAX_LEN) src.substring(0, KEY_MAX_LEN) else src
+    }
+
+    fun cacheGet(c: Context, src: String): String? {
+        val obj = JSONObject(p(c).getString("cache", "{}"))
+        if (!obj.has(cacheKey(src))) return null
+        val v = obj.optString(cacheKey(src), "")
+        return if (v.isBlank()) null else v
+    }
+
+    fun cachePut(c: Context, src: String, zh: String) {
+        if (zh.isBlank()) return
+        val prefs = p(c)
+        val obj = JSONObject(prefs.getString("cache", "{}"))
+        obj.put(cacheKey(src), zh)
+
+        if (obj.length() > MAX_CACHE) {
+            val keys = ArrayList<String>()
+            val it = obj.keys()
+            while (it.hasNext()) keys.add(it.next())
+            val trimmed = JSONObject()
+            var i = keys.size - KEEP_CACHE
+            if (i < 0) i = 0
+            while (i < keys.size) {
+                val k = keys[i]
+                trimmed.put(k, obj.optString(k, ""))
+                i++
+            }
+            prefs.edit().putString("cache", trimmed.toString()).apply()
+            return
+        }
+        prefs.edit().putString("cache", obj.toString()).apply()
+    }
+
+    fun cacheSize(c: Context): Int {
+        return JSONObject(p(c).getString("cache", "{}")).length()
+    }
+
+    fun clearCache(c: Context) {
+        p(c).edit().putString("cache", "{}").apply()
     }
 }
 

@@ -21,6 +21,7 @@ import android.widget.Toast
 class MainActivity : Activity() {
 
     private lateinit var keyEdit: EditText
+    private lateinit var groqEdit: EditText
     private lateinit var autoBox: CheckBox
     private lateinit var status: TextView
 
@@ -37,26 +38,40 @@ class MainActivity : Activity() {
         ll.addView(title)
 
         val desc = TextView(this)
-        desc.text = "监听 WhatsApp 通知 → 自动翻译 → 弹中文通知"
+        desc.text = "悬浮球读屏翻译 + 通知自动翻译 + 本地缓存"
         desc.textSize = 13f
         ll.addView(desc)
 
+        val l1 = TextView(this)
+        l1.text = "Gemini key（首选）"
+        ll.addView(l1)
         keyEdit = EditText(this)
-        keyEdit.hint = "API key（AIza...）"
+        keyEdit.hint = "AIza..."
         keyEdit.setText(Store.key(this))
         keyEdit.inputType = InputType.TYPE_CLASS_TEXT
         ll.addView(keyEdit)
+
+        val l2 = TextView(this)
+        l2.text = "Groq key（备选，Gemini 额度用完自动切）"
+        ll.addView(l2)
+        groqEdit = EditText(this)
+        groqEdit.hint = "gsk_..."
+        groqEdit.setText(Store.groqKey(this))
+        groqEdit.inputType = InputType.TYPE_CLASS_TEXT
+        ll.addView(groqEdit)
 
         val save = Button(this)
         save.text = "保存 key"
         save.setOnClickListener {
             Store.setKey(this, keyEdit.text.toString())
+            Store.setGroqKey(this, groqEdit.text.toString())
+            refresh()
             toast("已保存")
         }
         ll.addView(save)
 
         autoBox = CheckBox(this)
-        autoBox.text = "自动翻译（关掉就只记录不弹通知）"
+        autoBox.text = "收到 WhatsApp 消息时自动翻译"
         autoBox.isChecked = Store.auto(this)
         autoBox.setOnCheckedChangeListener { _, v -> Store.setAuto(this, v) }
         ll.addView(autoBox)
@@ -81,13 +96,22 @@ class MainActivity : Activity() {
         ll.addView(acc)
 
         val clr = Button(this)
-        clr.text = "清空记录"
+        clr.text = "清空消息记录"
         clr.setOnClickListener {
             Store.clear(this)
             refresh()
-            toast("已清空")
+            toast("已清空记录")
         }
         ll.addView(clr)
+
+        val clrCache = Button(this)
+        clrCache.text = "清空翻译缓存"
+        clrCache.setOnClickListener {
+            Store.clearCache(this)
+            refresh()
+            toast("缓存已清空")
+        }
+        ll.addView(clrCache)
 
         status = TextView(this)
         ll.addView(status)
@@ -110,7 +134,11 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        status.text = "已记录 " + Store.history(this).size + " 条"
+        val hist = Store.history(this).size
+        val cache = Store.cacheSize(this)
+        val gem = if (Store.key(this).isNotBlank()) "Gemini✓" else "Gemini✗"
+        val groq = if (Store.groqKey(this).isNotBlank()) "Groq✓" else "Groq✗"
+        status.text = "记录 $hist 条 · 缓存 $cache 句 · $gem $groq"
     }
 
     private fun askNotifPermission() {
