@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,7 +22,6 @@ jobs:
       - name: 确认 SDK 与平台
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          ls "$ANDROID_HOME/platforms" || true
           if [ ! -d "$ANDROID_HOME/platforms/android-34" ]; then
             echo "补齐 android-34"
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
@@ -32,9 +34,22 @@ jobs:
           gradle-version: '8.7'
 
       - name: 编译
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+
+      # 失败时把日志推回仓库，方便在本地读（GitHub 的日志页需要登录）
+      - name: 失败时提交日志
+        if: failure()
+        run: |
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add -f build.log
+          git commit -m "ci: build log [skip ci]" || true
+          git push || true
 
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: LaoChat-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk

@@ -214,7 +214,7 @@ class ReaderService : AccessibilityService() {
 
             row.setOnClickListener { translateOne(t, dst) }
             list.addView(row)
-            rows.add(row to dst)
+            rows.add(t to dst)
         }
 
         all.setOnClickListener { translateAll(texts, rows) }

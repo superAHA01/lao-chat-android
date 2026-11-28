@@ -63,9 +63,8 @@ object Api {
         val key = Store.key(c)
         if (key.isBlank()) return "还没填 API key（打开 App 粘贴后保存）"
 
-        var conn: HttpURLConnection? = null
+        val conn = URL(ENDPOINT).openConnection() as HttpURLConnection
         try {
-            conn = URL(ENDPOINT).openConnection() as HttpURLConnection
             conn.requestMethod = "POST"
             conn.connectTimeout = 20000
             conn.readTimeout = 90000
@@ -100,7 +99,7 @@ object Api {
         } catch (e: Exception) {
             return "出错：" + (e.message ?: e.javaClass.simpleName)
         } finally {
-            conn?.disconnect()
+            conn.disconnect()
         }
     }
 }

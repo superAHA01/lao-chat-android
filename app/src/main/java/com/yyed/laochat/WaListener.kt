@@ -18,7 +18,7 @@ class WaListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         try {
-            val pkg = sbn.packageName
+            val pkg: String? = sbn.packageName
             if (pkg == null || !pkg.startsWith("com.whatsapp")) return
             if (!Store.auto(this)) return
 
