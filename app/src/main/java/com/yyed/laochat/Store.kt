@@ -15,8 +15,11 @@ object Store {
     private fun p(c: Context) = c.getSharedPreferences(NAME, Context.MODE_PRIVATE)
 
     // ---------- key ----------
+    // 优先用手动填的；没填就用编译时内置的
     fun key(c: Context): String {
-        return p(c).getString("key", "") ?: ""
+        val v = p(c).getString("key", "") ?: ""
+        if (v.isNotBlank()) return v
+        return c.getString(R.string.builtin_gemini).trim()
     }
 
     fun setKey(c: Context, v: String) {
@@ -24,11 +27,19 @@ object Store {
     }
 
     fun groqKey(c: Context): String {
-        return p(c).getString("groq", "") ?: ""
+        val v = p(c).getString("groq", "") ?: ""
+        if (v.isNotBlank()) return v
+        return c.getString(R.string.builtin_groq).trim()
     }
 
     fun setGroqKey(c: Context, v: String) {
         p(c).edit().putString("groq", v.trim()).apply()
+    }
+
+    /** 这个 key 是不是编译时烧进去的（界面上提示用） */
+    fun keyIsBuiltin(c: Context): Boolean {
+        val manual = (p(c).getString("key", "") ?: "").isNotBlank()
+        return !manual && c.getString(R.string.builtin_gemini).trim().isNotBlank()
     }
 
     // ---------- 开关 ----------

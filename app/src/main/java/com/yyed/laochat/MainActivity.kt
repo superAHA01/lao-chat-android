@@ -136,7 +136,11 @@ class MainActivity : Activity() {
     private fun refresh() {
         val hist = Store.history(this).size
         val cache = Store.cacheSize(this)
-        val gem = if (Store.key(this).isNotBlank()) "Gemini✓" else "Gemini✗"
+        val gem = when {
+            Store.key(this).isBlank() -> "Gemini✗"
+            Store.keyIsBuiltin(this) -> "Gemini✓内置"
+            else -> "Gemini✓"
+        }
         val groq = if (Store.groqKey(this).isNotBlank()) "Groq✓" else "Groq✗"
         status.text = "记录 $hist 条 · 缓存 $cache 句 · $gem $groq"
     }

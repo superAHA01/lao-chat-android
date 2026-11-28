@@ -33,6 +33,18 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      # 把仓库 Secrets 里的 key 烧进 APK，手机上就不用填了
+      - name: 写入内置 key
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
+        run: |
+          mkdir -p app/src/main/res/values
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n<string name="builtin_gemini">%s</string>\n<string name="builtin_groq">%s</string>\n</resources>\n' \
+            "$GEMINI_KEY" "$GROQ_KEY" > app/src/main/res/values/secret.xml
+          echo "内置 Gemini key 长度: ${#GEMINI_KEY}"
+          echo "内置 Groq key 长度: ${#GROQ_KEY}"
+
       - name: 编译
         run: |
           set -o pipefail
