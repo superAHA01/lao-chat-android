@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">老挝语群聊翻译</string>
+    <string name="acc_desc">读取当前屏幕上的老挝语消息并翻译成中文。只在点悬浮球时读取一次，不截屏、不保存聊天记录、不上传原始页面。</string>
+</resources>

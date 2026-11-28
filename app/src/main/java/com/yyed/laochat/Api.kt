@@ -30,6 +30,33 @@ object Api {
 
     fun translate(c: Context, text: String): String = chat(c, SYS_TRANSLATE, text)
 
+    /** 一次请求翻多条，省时间也省额度。返回顺序与输入一致。 */
+    fun translateBatch(c: Context, items: List<String>): List<String> {
+        if (items.isEmpty()) return emptyList()
+        val sb = StringBuilder()
+        for (i in items.indices) {
+            sb.append(i + 1).append(". ")
+            sb.append(items[i].replace("\n", " "))
+            sb.append("\n")
+        }
+        val sys = "你会收到若干条老挝语消息，每条以编号开头。逐条翻译成中文，" +
+            "输出格式严格为每行「编号. 译文」，不要合并、不要增减条目、不要解释，" +
+            "听不懂的缩写保留原文。"
+        val out = chat(c, sys, sb.toString())
+
+        val map = HashMap<Int, String>()
+        for (line in out.lines()) {
+            val m = Regex("^\\s*(\\d+)\\s*[.、)]\\s*(.+)$").find(line)
+            if (m != null) {
+                val idx = m.groupValues[1].toIntOrNull()
+                if (idx != null) map[idx] = m.groupValues[2].trim()
+            }
+        }
+        val res = ArrayList<String>()
+        for (i in items.indices) res.add(map[i + 1] ?: "（没译出来）")
+        return res
+    }
+
     fun summarize(c: Context, text: String): String = chat(c, SYS_SUMMARY, text)
 
     private fun chat(c: Context, system: String, user: String): String {

@@ -73,6 +73,13 @@ class MainActivity : Activity() {
         sum.setOnClickListener { summarize() }
         ll.addView(sum)
 
+        val acc = Button(this)
+        acc.text = "③ 开启悬浮翻译（无障碍服务）"
+        acc.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+        ll.addView(acc)
+
         val clr = Button(this)
         clr.text = "清空记录"
         clr.setOnClickListener {
